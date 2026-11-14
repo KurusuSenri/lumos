@@ -70,6 +70,25 @@ void uart_print_hex(uint64_t value)
     }
 }
 
+void uart_print_binary(uint64_t value, unsigned int start, unsigned int end)
+{
+    // Shifting a 64-bit value by 64 is undefined, so clamp the top bit
+    if (start > 63) {
+        start = 63;
+    }
+
+    // Inverted range: nothing to print
+    if (end > start) {
+        return;
+    }
+
+    // The (int) casts are required: comparing int with unsigned converts -1
+    // to UINT_MAX, so "shift >= end" would stay true forever once shift wraps
+    for (int shift = (int)start; shift >= (int)end; shift--) {
+        uart_putc(((value >> shift) & 1) ? '1' : '0');
+    }
+}
+
 void uart_print_u64(uint64_t value)
 {
     // UINT64_MAX has 20 decimal digits.

@@ -22,7 +22,8 @@ C_SOURCES := kernel.c \
              exception.c \
              drivers/uart/uart.c \
 	     drivers/gic/gic.c \
-	     drivers/timer/timer.c
+	     drivers/timer/timer.c \
+	     mm/mmu.c
 
 OBJECTS := boot.o vectors.o $(C_SOURCES:.c=.o)
 
