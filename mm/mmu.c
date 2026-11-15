@@ -124,21 +124,3 @@ int mmu_translate_address(uint64_t va, uint64_t *par)
     uint64_t f = *par & 1ULL;
     return f;
 }
-
-void mmu_translate_address_and_print(uint64_t va)
-{
-    uint64_t par;
-    uint64_t result = mmu_translate_address(va, &par);
-    uart_print("VA = ");
-    uart_print_hex(va);
-    uart_print(" translation ");
-    uart_print(result == 0 ? "succeeded, " : "failed, ");
-    if (result == 0) {
-        uart_print("PA = ");
-        uart_print_hex(par & 0x0000FFFFFFFFF000ULL);
-        uart_print(", ");
-    }
-    uart_print("PAR = ");
-    uart_print_hex(par);
-    uart_print("\n");
-}

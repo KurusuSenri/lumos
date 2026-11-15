@@ -25,6 +25,8 @@ enum exception_kind {
     EXCEPTION_SERROR = 3,
 };
 
+int exception_level(void);
+void exception_dump_el(void);
 void exception_init(void);
 void exception_handler(struct exception_frame *frame);
 

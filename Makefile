@@ -23,7 +23,9 @@ C_SOURCES := kernel.c \
              drivers/uart/uart.c \
 	     drivers/gic/gic.c \
 	     drivers/timer/timer.c \
-	     mm/mmu.c
+	     mm/mmu.c \
+	     mm/page_alloc.c \
+	     debug.c
 
 OBJECTS := boot.o vectors.o $(C_SOURCES:.c=.o)
 

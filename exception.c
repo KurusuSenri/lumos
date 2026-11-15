@@ -6,6 +6,20 @@
 extern char exception_vectors[];
 static void exception_dump(const struct exception_frame *frame);
 
+int exception_level()
+{
+    uint64_t current_el;
+    __asm__ volatile("mrs %0, CurrentEL" : "=r"(current_el));
+    return (current_el >> 2) & 3;
+}
+
+void exception_dump_el(){
+    uint64_t current_el = exception_level();
+    uart_print("Current EL: ");
+    uart_print_u64(current_el);
+    uart_print("\n");
+}
+
 void exception_init(void)
 {
     __asm__ volatile(

@@ -3,6 +3,7 @@ ENTRY(_start)
 SECTIONS
 {
     . = 0x40100000;
+    __kernel_start = .;
 
     .text : {
         KEEP(*(.text.boot))
@@ -31,4 +32,9 @@ SECTIONS
     stack_bottom = .;
     . += 0x4000;
     stack_top = .;
+
+    . = ALIGN(4096);
+    __kernel_end = .;
+
+    ASSERT(__kernel_end - __kernel_start <= 0x200000, "kernel image exceeds 2 MB")
 }

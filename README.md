@@ -8,9 +8,9 @@ Final Year Project. Work in progress.
 |---|---|---|
 | Boot and console | Boot on QEMU virt, PL011 serial output | Done |
 | Exceptions | Vector table, register save and restore, fault reporting | Done |
-| Interrupts | GICv2, timer tick, UART receive | Done |
+| Interrupts | GICv2, timer tick, UART receive | In Progress |
 | Virtual memory | Static page tables, identity mapped kernel, MMU enabled | In Progress |
-| Physical memory | Page allocator, page reclamation | Planned |
+| Physical memory | Page allocator, page reclamation | In Progress |
 | User mode | EL0 entry, per-task page tables, `svc` system calls | Planned |
 | Tasks | Create, schedule, exit, wait, reclaim | Planned |
 | Isolation | Kernel and user memory protection, fault termination | Planned |
@@ -40,14 +40,16 @@ make run    # run on QEMU virt: Cortex-A57, 512 MB, single core, GICv2
 
 ```
 boot.S              entry point: mask interrupts, select SP_EL1, set up the stack, clear BSS, call kernel_main
+debug.c             debugging: translation check, fault test, allocator test, etc.
 Vectors.S           exception vector table and register save/restore
 exception.c         exception dispatch: IRQ routing and fault reporting
 kernel.c            initialisation order
-linker.ld           memory layout, image based at 0x4010_0000
+linker.ld           memory layout, image based at 0x4010_0000, kernel_start/kernel_end bounds
 
 drivers/uart/       PL011 serial console, polling output and receive interrupts
 drivers/gic/        GICv2 distributor and CPU interface
 drivers/timer/      ARM generic timer as a 100 Hz tick
 
-mm/                 translation tables and MMU setup
+mm/mmu.c            translation tables and MMU setup
+mm/page_alloc.c     simple page allocator, LIFO free list, zeroed pages
 ```
