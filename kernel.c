@@ -49,7 +49,15 @@ void kernel_main(void)
     // Try translating a few addresses to verify the MMU is working
     debug_try_mmu_translations();
     // Try reading a bad address to trigger an exception
-    debug_try_faulting_read();
+    // debug_try_faulting_read();
+    // Try to create and destroy an MMU address space
+    debug_try_mmu_address_space();
+    // Try to map a user page within an MMU address space
+    debug_try_mmu_map_user();
+    // Try to switch MMU address spaces and verify the translation
+    debug_try_mmu_address_space_switch();
+    // Try to create and destroy a task
+    debug_try_task_create();
 
     for (;;) {
         __asm__ volatile("wfi");

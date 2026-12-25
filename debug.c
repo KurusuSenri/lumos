@@ -2,6 +2,7 @@
 #include "drivers/uart/uart.h"
 #include "mm/mmu.h"
 #include "mm/page_alloc.h"
+#include "task.h"
 
 void debug_try_mmu_translation(uint64_t va)
 {
@@ -21,7 +22,9 @@ void debug_try_mmu_translation(uint64_t va)
     uart_print("\n");
 }
 
-void debug_try_mmu_translations(){
+void debug_try_mmu_translations()
+{
+    uart_print("=== debug_try_mmu_translations ===\n");
     // Device region: UART at 0x0900_0000
     debug_try_mmu_translation(0x09000000);
     // Kernel entry: 0x40100000
@@ -30,7 +33,9 @@ void debug_try_mmu_translations(){
     debug_try_mmu_translation(0x80000000);
 }
 
-void debug_try_faulting_read(){
+void debug_try_faulting_read()
+{
+    uart_print("=== debug_try_faulting_read ===\n");
     uart_print("Reading 0x80000000, where l1_table[2] is invalid\n");
     uint64_t bad = *(volatile uint64_t *)0x80000000UL;
     uart_print("read back: ");
@@ -40,6 +45,7 @@ void debug_try_faulting_read(){
 
 void debug_try_page_alloc(void)
 {
+    uart_print("=== debug_try_page_alloc ===\n");
     uint64_t *a = page_alloc();
     uint64_t *b = page_alloc();
 
@@ -67,4 +73,119 @@ void debug_try_page_alloc(void)
     uart_print(c == b ? "LIFO ok\n" : "LIFO mismatch\n");
     uart_print(c[0] == 0 ? "zero ok\n" : "zero mismatch\n");
     page_free(c);
+}
+
+void debug_try_mmu_address_space(void)
+{
+    uart_print("=== debug_try_mmu_address_space ===\n");
+
+    uint64_t before = page_alloc_free_count();
+
+    uint64_t *as = mmu_address_space_create();
+    uart_print(as ? "address space create ok\n" : "address space create failed\n");
+    uart_print("Free page count after create: ");
+    uart_print_u64(page_alloc_free_count());
+    uart_print("\n");
+
+    mmu_address_space_destroy(as);
+
+    uart_print("Free page count after destroy: ");
+    uart_print_u64(page_alloc_free_count());
+    uart_print("\n");
+    uart_print(page_alloc_free_count() == before ? "no leak\n" : "leak\n");
+}
+
+// Map one user page, walk it back, then destroy the address space and check for leaks
+void debug_try_mmu_map_user(void)
+{
+    uart_print("=== debug_try_mmu_map_user ===\n");
+
+    uint64_t before = page_alloc_free_count();
+
+    uint64_t *as = mmu_address_space_create();
+    void *user_page = page_alloc();
+
+    int result = mmu_address_space_map_user(
+        as, 0x80000000UL, (uint64_t)user_page
+    );
+    uint64_t leaf = mmu_address_space_walk(as, 0x80000000UL);
+
+    uart_print(result == 0 ? "map ok\n" : "map failed\n");
+    uart_print(leaf != 0 ? "walk ok\n" : "walk failed\n");
+    uart_print(leaf != 0 &&
+               (leaf & 0x0000FFFFFFFFF000ULL) == (uint64_t)user_page
+               ? "pa ok\n" : "pa mismatch\n");
+    uart_print((leaf & (0x3ULL << 6)) == (0b01ULL << 6)
+               ? "ap ok\n" : "ap mismatch\n");
+
+    mmu_address_space_destroy(as);
+
+    uart_print(page_alloc_free_count() == before
+               ? "no leak\n" : "leak\n");
+}
+
+void debug_try_mmu_address_space_switch(void)
+{
+    uart_print("=== debug_try_mmu_address_space_switch ===\n");
+
+    uint64_t *as = mmu_address_space_create();
+    uint64_t *user_page = page_alloc();
+    mmu_address_space_map_user(as, 0x80000000UL, (uint64_t)user_page);
+
+    uint64_t *old_ttbr0 = mmu_address_space_switch(as);
+
+    uint64_t par;
+    uint64_t user_va = 0x80000000UL;
+    uint64_t user_result = mmu_translate_address(user_va, &par);
+    uint64_t user_pa = par & 0x0000FFFFFFFFF000ULL;
+    uart_print("Translated user page VA ");
+    uart_print_hex(user_va);
+    uart_print(" -> PA ");
+    uart_print_hex(user_pa);
+    uart_print("\n");
+    uart_print(user_result == 0 ? "user mapped\n" : "user unmapped\n");
+    uart_print(user_pa == (uint64_t )user_page ? "user pa ok\n" : "user pa mismatch\n");
+
+    uint64_t kernel_va = 0x40100000UL;
+    uint64_t kernel_result = mmu_translate_address(kernel_va, &par);
+    uint64_t kernel_pa = par & 0x0000FFFFFFFFF000ULL;
+    uart_print("Translated kernel page VA ");
+    uart_print_hex(kernel_va);
+    uart_print(" -> PA: ");
+    uart_print_hex(kernel_pa);
+    uart_print("\n");
+    uart_print(kernel_result == 0 ? "kernel mapped\n" : "kernel unmapped\n");
+    uart_print(kernel_pa == kernel_va ? "kernel pa ok\n" : "kernel pa mismatch\n");
+
+    mmu_address_space_switch((uint64_t *)old_ttbr0);
+
+    int after_result = mmu_translate_address(0x80000000UL, &par);
+    uart_print(after_result != 0 ? "stale tlb cleared\n" : "stale tlb detected\n");
+
+    mmu_address_space_destroy(as);
+}
+
+void debug_try_task_create(void)
+{
+    uart_print("=== debug_try_task_create ===\n");
+    uint64_t before = page_alloc_free_count();
+
+    struct task *task = task_create();
+    uart_print(task ? "task create ok\n" : "task create failed\n");
+    uart_print(task && task->l1 ? "task l1 ok\n" : "task l1 missing\n");
+    uart_print(task && task->kstack_top
+               ? "task kstack ok\n" : "task kstack missing\n");
+    if (task && task->l1 && task->kstack_top) {
+        uart_print("task l1 address: ");
+        uart_print_hex((uint64_t)task->l1);
+        uart_print("\n");
+        uart_print("task kstack top address: ");
+        uart_print_hex((uint64_t)task->kstack_top);
+        uart_print("\n");
+    }
+
+    task_destroy(task);
+
+    uart_print(page_alloc_free_count() == before
+               ? "no leak\n" : "leak\n");
 }

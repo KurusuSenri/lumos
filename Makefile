@@ -25,7 +25,8 @@ C_SOURCES := kernel.c \
 	     drivers/timer/timer.c \
 	     mm/mmu.c \
 	     mm/page_alloc.c \
-	     debug.c
+	     debug.c \
+	     task.c
 
 OBJECTS := boot.o vectors.o $(C_SOURCES:.c=.o)
 
