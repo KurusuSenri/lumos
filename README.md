@@ -10,9 +10,9 @@ Final Year Project. Work in progress.
 | Exceptions | Vector table, register save and restore, fault reporting | Done |
 | Interrupts | GICv2, timer tick, UART receive | In Progress |
 | Virtual memory | Static page tables, identity mapped kernel, MMU enabled | In Progress |
-| Physical memory | Page allocator, page reclamation | In Progress |
+| Physical memory | Page allocator, page reclamation | Done |
 | User mode | EL0 entry, per-task page tables, `svc` system calls | Planned |
-| Tasks | Create, schedule, exit, wait, reclaim | Planned |
+| Tasks | Create, schedule, exit, wait, reclaim | In Progress |
 | Isolation | Kernel and user memory protection, fault termination | Planned |
 | Console I/O | Buffered input, blocking read, wakeup | Planned |
 | Shell | User space shell and a small set of test programs | Planned |
@@ -44,6 +44,7 @@ debug.c             debugging: translation check, fault test, allocator test, et
 Vectors.S           exception vector table and register save/restore
 exception.c         exception dispatch: IRQ routing and fault reporting
 kernel.c            initialisation order
+task.c              task management
 linker.ld           memory layout, image based at 0x4010_0000, kernel_start/kernel_end bounds
 
 drivers/uart/       PL011 serial console, polling output and receive interrupts

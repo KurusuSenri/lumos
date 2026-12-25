@@ -16,7 +16,13 @@ struct exception_frame {
     uint64_t far;    
     // Exception category set by the assembly entry code
     uint64_t kind;   
+    // User stack pointer
+    uint64_t sp_el0;
+    // Keep the exception frame 16-byte aligned
+    uint64_t padding;
 };
+
+_Static_assert(sizeof(struct exception_frame) == 304, "Invalid exception frame size");
 
 enum exception_kind {
     EXCEPTION_SYNC = 0,

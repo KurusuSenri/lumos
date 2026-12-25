@@ -165,27 +165,55 @@ void debug_try_mmu_address_space_switch(void)
     mmu_address_space_destroy(as);
 }
 
+extern const uint8_t hello_start[];
+extern const uint8_t hello_end[];
+
 void debug_try_task_create(void)
 {
     uart_print("=== debug_try_task_create ===\n");
+
     uint64_t before = page_alloc_free_count();
+    uint64_t size = (uintptr_t)hello_end - (uintptr_t)hello_start;
 
-    struct task *task = task_create();
-    uart_print(task ? "task create ok\n" : "task create failed\n");
-    uart_print(task && task->l1 ? "task l1 ok\n" : "task l1 missing\n");
-    uart_print(task && task->kstack_top
-               ? "task kstack ok\n" : "task kstack missing\n");
-    if (task && task->l1 && task->kstack_top) {
-        uart_print("task l1 address: ");
-        uart_print_hex((uint64_t)task->l1);
-        uart_print("\n");
-        uart_print("task kstack top address: ");
-        uart_print_hex((uint64_t)task->kstack_top);
-        uart_print("\n");
+    struct task *task = task_create(hello_start, size);
+    if (!task) {
+        uart_print("task creation failed\n");
+        return;
     }
+    uart_print("task created\n");
 
+    uint64_t allocated = before - page_alloc_free_count();
+    uart_print("Allocated pages: ");
+    uart_print_u64(allocated);
+    uart_print("\n");
+
+    // Test program mapping
+    uint64_t program = mmu_address_space_walk(task->l1, USER_VA_BASE);
+    uart_print(program ? "program mapped\n" : "program missing\n");
+
+    // Test user stack mapping
+    int stack_ok = 1;
+    for (int i = 0; i < 4; i++) {
+        uint64_t va = USER_VA_END - (uint64_t)(i + 1) * PAGE_SIZE;
+        if (!mmu_address_space_walk(task->l1, va)) {
+            stack_ok = 0;
+            break;
+        }
+    }
+    uart_print(stack_ok ? "user stack mapped\n" : "user stack missing\n");
+
+    // Test below user stack mapping
+    uint64_t below_stack = mmu_address_space_walk(task->l1, USER_VA_END - 5 * PAGE_SIZE);
+    uart_print(!below_stack ? "below stack unmapped\n" : "unexpected mapping\n");
     task_destroy(task);
 
-    uart_print(page_alloc_free_count() == before
-               ? "no leak\n" : "leak\n");
+    // Test rollback
+    struct task *invalid = task_create(hello_start, PAGE_SIZE + 1);
+    uart_print(!invalid ? "invalid program rejected\n" : "unexpected success\n");
+    if (invalid) {
+        task_destroy(invalid);
+    }
+    uart_print(page_alloc_free_count() == before ? "rollback ok\n" : "rollback failed\n");
+
+    uart_print(page_alloc_free_count() == before ? "no leak\n" : "leak\n");
 }

@@ -21,9 +21,9 @@ exception_vectors:
     vector fiq_entry
     vector serror_entry
 
-    // Lower EL AArch64 will be implemented in the future
-    vector unsupported_entry
-    vector unsupported_entry
+    // Lower EL AArch64
+    vector sync_entry
+    vector irq_entry
     vector unsupported_entry
     vector unsupported_entry
 
@@ -42,7 +42,7 @@ unsupported_entry:
 // Macro to define exception entry points for different exception types
 .macro exception_entry name, kind
 \name:
-    sub sp, sp, #288
+    sub sp, sp, #304
 
     stp x0,  x1,  [sp, #0]
     stp x2,  x3,  [sp, #16]
@@ -73,6 +73,10 @@ unsupported_entry:
     mov x0, #\kind
     str x0, [sp, #280]
 
+    // Save the user stack pointer
+    mrs x0, sp_el0
+    str x0, [sp, #288]
+
     mov x0, sp
     bl exception_handler
 
@@ -89,6 +93,10 @@ exception_return:
     msr elr_el1, x0
     msr spsr_el1, x1
     // ESR_EL1 and FAR_EL1 are not restored because they only provide diagnostic information
+
+    // Restore the user stack pointer
+    ldr x0, [sp, #288]
+    msr sp_el0, x0
 
     ldp x0,  x1,  [sp, #0]
     ldp x2,  x3,  [sp, #16]
@@ -107,5 +115,12 @@ exception_return:
     ldp x28, x29, [sp, #224]
     ldr x30,     [sp, #240]
 
-    add sp, sp, #288
+    add sp, sp, #304
     eret
+
+// Enter user mode using a prepared exception frame
+.global enter_user
+
+enter_user:
+    mov sp, x0
+    b exception_return

@@ -6,6 +6,7 @@
 #include "debug.h"
 #include "mm/mmu.h"
 #include "mm/page_alloc.h"
+#include "task.h"
 
 void kernel_main(void)
 {
@@ -58,6 +59,21 @@ void kernel_main(void)
     debug_try_mmu_address_space_switch();
     // Try to create and destroy a task
     debug_try_task_create();
+
+    extern const uint8_t hello_start[];
+    extern const uint8_t hello_end[];
+
+    // Create the first user task
+    uint64_t size = (uintptr_t)hello_end - (uintptr_t)hello_start;
+    struct task *task = task_create(hello_start, size);
+    if (!task) {
+        uart_print("Failed to create user task\n");
+        for (;;) {
+            __asm__ volatile("wfi");
+        }
+    }
+    uart_print("Entering EL0...\n");
+    task_enter_user(task);
 
     for (;;) {
         __asm__ volatile("wfi");

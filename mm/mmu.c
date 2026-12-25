@@ -93,7 +93,9 @@ void mmu_enable(void)
     // so don't overwrite it with a constant
     uint64_t sctlr;
     __asm__ volatile("mrs %0, sctlr_el1" : "=r"(sctlr));
-    sctlr |= SCTLR_M | SCTLR_C | SCTLR_I;
+    // Enable MMU but disable instruction and data caches
+    sctlr |= SCTLR_M;
+    sctlr &= ~(SCTLR_C | SCTLR_I);
     __asm__ volatile("msr sctlr_el1, %0" :: "r"(sctlr) : "memory");
 
     __asm__ volatile("isb");
@@ -133,9 +135,6 @@ int mmu_translate_address(uint64_t va, uint64_t *par)
 #define L1_USER_INDEX 2
 // Only 1 L2 entry in L1 for the user space
 #define L2_USER_INDEX 0
-// With fixed L2 there is only 2 MB of user space available
-#define USER_VA_BASE  0x80000000UL
-#define USER_VA_END   (USER_VA_BASE + 0x200000UL)
 #define L3_INDEX(va)  (((va) >> 12) & 0x1ff)
 
 // Copy the first two L1 entries from the global table into the new address space
